@@ -70,7 +70,7 @@
         <span>📋</span>
         <span class="btn-label">Instruções</span>
       </button>
-      <button id="btn-open-submit" class="btn-hud btn-submit-hud hidden" title="Enviar pontuação no Google Forms (liberado após concluir todos os desafios)">
+      <button id="btn-open-submit" class="btn-hud btn-submit-hud hidden" title="Enviar e registrar pontuação (liberado após concluir todos os desafios)">
         <span>📤</span>
         <span class="btn-label">Enviar</span>
       </button>
@@ -450,10 +450,10 @@
           </p>
         </li>
         <li>
-          <strong>5. Preencha e Envie o Formulário ao Professor</strong>
+          <strong>5. Envie e Registre sua Pontuação ao Professor</strong>
           <p>
             Assim que concluir os <strong>9 / 9 desafios</strong>, o botão laranja <strong>📤 Enviar</strong> aparecerá automaticamente na barra superior e na tela final de parabéns.
-            Clique nele, confira seu <strong>Nome</strong>, <strong>Turma</strong>, <strong>Pontuação</strong> e <strong>Código Verificador</strong>, clique em <strong>📤 Abrir Google Forms Pré-preenchido</strong> e, no formulário que abrir, basta clicar em <strong>Enviar</strong>!
+            Clique nele, confira seu <strong>Nome</strong> e <strong>Turma</strong> e clique em <strong>📤 Enviar e Registrar</strong> — seus dados serão salvos automaticamente na planilha do professor e você verá a confirmação na tela!
           </p>
         </li>
       </ol>
@@ -464,19 +464,19 @@
     </div>
   </div>
 
-  <!-- ================= MODAL DE ENVIO DE RESULTADO (GOOGLE FORMS) ================= -->
+  <!-- ================= MODAL DE ENVIO DE RESULTADO (DIRETO PARA GOOGLE SHEETS) ================= -->
   <div id="submit-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sub-title">
     <div class="modal-card glass-panel submit-modal">
       <div class="modal-header">
         <div>
           <span class="pill-badge badge-amber">📤 Registro de Atividade</span>
-          <h2 id="sub-title">Enviar Resultado ao Professor</h2>
+          <h2 id="sub-title">Registrar Pontuação</h2>
         </div>
         <button id="btn-close-submit" class="btn-close" aria-label="Fechar janela de envio">✕</button>
       </div>
 
-      <p class="card-text">
-        Ao clicar no botão abaixo, o <strong>Google Forms</strong> abrirá já preenchido com seus dados e seu código verificador — basta conferir e clicar em <strong>Enviar</strong>!
+      <p id="sub-intro-text" class="card-text">
+        Parabéns por concluir todos os desafios! Confira seus dados abaixo e clique em <strong>Enviar e Registrar</strong> para salvar sua pontuação diretamente na planilha do professor.
       </p>
 
       <div class="submit-identity-row">
@@ -510,21 +510,33 @@
       </div>
 
       <div class="verify-code-box">
-        <span class="verify-label">🔐 Código Verificador (antifraude)</span>
+        <span class="verify-label">🔐 Código Verificador</span>
         <strong id="sub-verify-code" class="verify-code">VM-0000-0000</strong>
-        <span class="verify-sub">Gerado automaticamente a partir do seu nome, turma, pontuação e desafios concluídos.</span>
+        <span class="verify-sub">Código único vinculado ao seu nome, turma, pontuação e desafios concluídos.</span>
+      </div>
+
+      <div id="sub-success-box" class="feedback-box solution-box hidden" aria-live="polite">
+        <div class="fb-title">✅ Dados registrados com sucesso!</div>
+        <p style="font-size: 0.9rem; line-height: 1.45; color: #d1fae5;">
+          Sua pontuação, seu tempo de exploração e seu código verificador foram enviados e salvos automaticamente na planilha do professor. Você já concluiu a atividade!
+        </p>
+      </div>
+
+      <div id="sub-error-box" class="feedback-box error-box hidden" aria-live="polite">
+        <div class="fb-title">⚠️ Não foi possível registrar agora</div>
+        <p id="sub-error-text" style="font-size: 0.86rem; line-height: 1.4;"></p>
       </div>
 
       <div id="sub-unconfigured-note" class="feedback-box hint-box hidden">
-        <div class="fb-title">⚠️ Formulário do professor ainda não configurado</div>
+        <div class="fb-title">⚠️ Planilha do professor ainda não configurada</div>
         <p style="font-size: 0.85rem; line-height: 1.4;">
-          O professor precisa colar os IDs do Google Forms em <code>src/config/forms.js</code> (use o arquivo <code>configurar-professor.html</code>). Enquanto isso, você pode usar <strong>Copiar Resumo e Código</strong> abaixo.
+          O professor precisa configurar a URL da planilha em <code>src/config/forms.js</code> (veja <code>configurar-professor.html</code>).
         </p>
       </div>
 
       <div class="card-footer">
-        <button id="btn-copy-summary" class="btn-secondary">📋 Copiar Resumo e Código</button>
-        <button id="btn-launch-forms" class="btn-primary">📤 Abrir Google Forms Pré-preenchido</button>
+        <button id="btn-copy-summary" class="btn-secondary">📋 Copiar Comprovante</button>
+        <button id="btn-launch-forms" class="btn-primary">📤 Enviar e Registrar</button>
       </div>
     </div>
   </div>
@@ -556,7 +568,7 @@
         </div>
       </div>
       <div class="card-footer center">
-        <button id="btn-victory-submit" class="btn-primary">📤 Enviar Resultado no Google Forms</button>
+        <button id="btn-victory-submit" class="btn-primary">📤 Enviar e Registrar Pontuação</button>
         <button id="btn-victory-notebook" class="btn-secondary">📖 Abrir Caderno</button>
         <button id="btn-victory-explore" class="btn-secondary">Continuar Explorando 🦊</button>
       </div>

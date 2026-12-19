@@ -935,6 +935,15 @@ button:disabled {
   border: 1.5px solid rgba(52, 211, 153, 0.55);
 }
 
+.error-box {
+  background: rgba(244, 63, 94, 0.18);
+  border: 1.5px solid rgba(251, 113, 133, 0.6);
+}
+
+.error-box .fb-title {
+  color: #fda4af;
+}
+
 .fb-title {
   font-weight: 800;
   font-size: 0.92rem;

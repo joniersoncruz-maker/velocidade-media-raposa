@@ -119,21 +119,85 @@
     <header>
       <div>
         <h1>🦊 Ferramenta do Professor</h1>
-        <p class="sub">Configurar Google Forms Pré-preenchido &amp; Validar Códigos dos Alunos</p>
+        <p class="sub">Gravação Direta no Google Sheets &amp; Validador de Códigos</p>
       </div>
       <a class="back-link" href="./index.html">← Voltar para o Jogo</a>
     </header>
 
-    <!-- ==================== 1. EXTRATOR DO GOOGLE FORMS ==================== -->
+    <!-- ==================== 0. GRAVAÇÃO DIRETA NO GOOGLE SHEETS (APPS SCRIPT) ==================== -->
     <section class="card">
-      <h2>1. Conectar seu Google Forms em 2 minutos</h2>
+      <h2>1. Gravar Direto no Google Sheets (Recomendado — sem Google Forms)</h2>
+      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:10px;">
+        Com este script de 2 minutos, quando o aluno clicar em <strong>Enviar</strong> após concluir os 9 desafios, uma nova linha aparece <strong>direto na sua planilha do Google Sheets</strong> e o aluno vê apenas <em>"✅ Dados registrados com sucesso!"</em>.
+      </p>
       <ol>
-        <li>Crie um novo formulário no <a href="https://forms.new" target="_blank" rel="noopener" style="color:#7dd3fc;">Google Forms</a> com <strong>6 perguntas de "Resposta curta"</strong> exatamente nesta ordem:
-          <strong>1) Nome do Aluno</strong>, <strong>2) Turma</strong>, <strong>3) Pontuação</strong>, <strong>4) Desafios Concluídos</strong>, <strong>5) Detalhes da Exploração</strong>, <strong>6) Código Verificador</strong>.
+        <li>Crie ou abra uma planilha no <a href="https://sheets.new" target="_blank" rel="noopener" style="color:#7dd3fc;">Google Sheets</a>.</li>
+        <li>No menu superior da planilha, clique em <strong>Extensões → Apps Script</strong>.</li>
+        <li>Apague o código inicial, cole o código abaixo e clique em <strong>Salvar (💾)</strong>.</li>
+        <li>Clique em <strong>Implantar → Nova implantação</strong> → tipo <strong>App da Web</strong>:
+          <br />• <em>Executar como:</em> <strong>Eu (seu e-mail)</strong>
+          <br />• <em>Quem pode acessar:</em> <strong>Qualquer pessoa</strong>
         </li>
-        <li>No Google Forms, clique nos <strong>3 pontinhos (⋮)</strong> no canto superior direito → <strong>"Gerar link preenchido automaticamente"</strong>.</li>
-        <li>Preencha qualquer texto de teste em cada um dos 6 campos (ex.: <code>A</code>, <code>B</code>, <code>C</code>, <code>D</code>, <code>E</code>, <code>F</code>), clique em <strong>"Gerar link"</strong> e depois em <strong>"Copiar link"</strong>.</li>
-        <li>Cole o link copiado no campo abaixo para gerar automaticamente o código de <code>src/config/forms.js</code>!</li>
+        <li>Clique em <strong>Implantar</strong>, autorize o acesso à sua planilha e copie a <strong>URL do App da Web</strong> (termina com <code>/exec</code>).</li>
+        <li>Cole essa URL em <code>sheetsWebAppUrl</code> dentro de <code>src/config/forms.js</code> (ou teste logo abaixo!).</li>
+      </ol>
+
+      <pre id="apps-script-code">function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        'Data/Hora',
+        'Nome do Aluno',
+        'Turma',
+        'Pontuação',
+        'Desafios Concluídos',
+        'Detalhes da Exploração',
+        'Código Verificador'
+      ]);
+    }
+    var data = JSON.parse(e.postData.contents);
+    sheet.appendRow([
+      new Date(),
+      data.studentName || '',
+      data.studentClass || '',
+      Number(data.score) || 0,
+      data.challengesText || '',
+      data.detailsText || '',
+      data.verificationCode || ''
+    ]);
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+
+      <div class="btn-row" style="margin-bottom: 14px;">
+        <button id="btn-copy-script" class="btn-primary">📋 Copiar Script do Google Sheets</button>
+      </div>
+
+      <label for="sheets-url-input">Testar sua URL do App da Web (terminando em /exec):</label>
+      <input id="sheets-url-input" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+      <div class="btn-row">
+        <button id="btn-test-sheets" class="btn-secondary">🧪 Enviar linha de teste para minha planilha</button>
+      </div>
+      <div id="sheets-test-status" class="status-box hidden"></div>
+    </section>
+
+    <!-- ==================== 1. EXTRATOR DO GOOGLE FORMS (ALTERNATIVA) ==================== -->
+    <section class="card">
+      <h2>2. Alternativa: Envio Silencioso via Google Forms → Planilha Vinculada</h2>
+      <ol>
+        <li>Crie um formulário no <a href="https://forms.new" target="_blank" rel="noopener" style="color:#7dd3fc;">Google Forms</a> com <strong>6 perguntas</strong> na ordem:
+          <strong>1) Nome do Aluno</strong>, <strong>2) Turma</strong>, <strong>3) Pontuação</strong>, <strong>4) Desafios Concluídos</strong>, <strong>5) Detalhes da Exploração</strong>, <strong>6) Código Verificador</strong> (em <em>Configurações</em>, deixe <em>Limitar a 1 resposta</em> desativado).
+        </li>
+        <li>No Google Forms, clique nos <strong>3 pontinhos (⋮)</strong> → <strong>"Preencher formulário automaticamente"</strong>.</li>
+        <li>Preencha qualquer texto de teste nos 6 campos, clique em <strong>"Gerar link"</strong> e depois em <strong>"Copiar link"</strong>.</li>
+        <li>Cole abaixo para extrair os IDs; na aba <strong>Respostas</strong> do Forms, clique em <strong>Link para as Planilhas</strong>.</li>
       </ol>
 
       <label for="prefill-url">Cole aqui o "Link preenchido automaticamente" do Google Forms:</label>
@@ -151,7 +215,7 @@
 
     <!-- ==================== 2. VALIDADOR INDIVIDUAL ==================== -->
     <section class="card">
-      <h2>2. Validar Código Verificador de um Aluno</h2>
+      <h2>3. Validar Código Verificador de um Aluno</h2>
       <p style="color:var(--muted); font-size:0.9rem; margin-bottom:12px;">
         Confira se o aluno não editou manualmente a pontuação ou a quantidade de desafios antes de clicar em "Enviar" no Google Forms:
       </p>
@@ -189,7 +253,7 @@
 
     <!-- ==================== 3. VALIDADOR EM LOTE (PLANILHA) ==================== -->
     <section class="card">
-      <h2>3. Validação Rápida da Turma Inteira (copiar do Google Planilhas)</h2>
+      <h2>4. Validação Rápida da Turma Inteira (copiar do Google Planilhas)</h2>
       <p style="color:var(--muted); font-size:0.88rem; margin-bottom:10px;">
         Na planilha de respostas do Google Forms, selecione as colunas <strong>Nome | Turma | Pontuação | Desafios | Detalhes | Código</strong> (ou apenas Nome, Turma, Pontuação, Desafios, Código), copie (<code>Ctrl+C</code>) e cole abaixo:
       </p>
@@ -203,6 +267,58 @@
 
   <script type="module">
     import { generateVerificationCode } from './src/config/forms.js';
+
+    // Copiar Apps Script e testar gravação direta no Google Sheets
+    const btnCopyScript = document.getElementById('btn-copy-script');
+    btnCopyScript.addEventListener('click', async () => {
+      const code = document.getElementById('apps-script-code').textContent;
+      await navigator.clipboard.writeText(code);
+      btnCopyScript.textContent = '✅ Script Copiado!';
+      setTimeout(() => (btnCopyScript.textContent = '📋 Copiar Script do Google Sheets'), 2000);
+    });
+
+    document.getElementById('btn-test-sheets').addEventListener('click', async () => {
+      const url = document.getElementById('sheets-url-input').value.trim();
+      const status = document.getElementById('sheets-test-status');
+      status.classList.remove('hidden', 'ok', 'err', 'warn');
+
+      if (!url.startsWith('https://script.google.com/')) {
+        status.className = 'status-box warn';
+        status.textContent = '⚠️ Cole uma URL válida do Google Apps Script começando com https://script.google.com/macros/s/.../exec';
+        return;
+      }
+
+      status.className = 'status-box warn';
+      status.textContent = '⏳ Enviando linha de teste para a planilha...';
+
+      const testCode = generateVerificationCode({
+        name: 'Aluno Teste',
+        turma: '1º Ano A',
+        score: 1500,
+        challengesText: '9/9'
+      });
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            studentName: 'Aluno Teste',
+            studentClass: '1º Ano A',
+            score: 1500,
+            challengesText: '9/9',
+            detailsText: 'Placas: 5/5 | Trilhas medidas: 3 | Tentativas extras: 0 | Tempo: 5min 12s',
+            verificationCode: testCode
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        status.className = 'status-box ok';
+        status.textContent = '✅ Sucesso! Confira sua planilha do Google Sheets — a linha "Aluno Teste" já foi inserida! Agora cole essa URL em sheetsWebAppUrl no arquivo src/config/forms.js.';
+      } catch (err) {
+        status.className = 'status-box err';
+        status.textContent = '❌ Não foi possível enviar. Confira se implantou como "App da Web" com acesso para "Qualquer pessoa". Detalhe: ' + err.message;
+      }
+    });
 
     const prefillInput = document.getElementById('prefill-url');
     const extractStatus = document.getElementById('extract-status');

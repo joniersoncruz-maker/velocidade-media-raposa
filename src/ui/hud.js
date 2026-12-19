@@ -1,6 +1,6 @@
 import { SIGNS_DATA, TRACKS_DATA, CHALLENGES_DATA, EVERYDAY_EXAMPLES } from '../data/content.js';
 import { WORLD_RADIUS, TRAIL_SEGMENTS, BRIDGES, getRiverCenterX, getRiverHalfWidth } from '../world/terrain.js';
-import { buildSubmissionPayload } from '../config/forms.js';
+import { buildSubmissionPayload, submitResultDirectly } from '../config/forms.js';
 
 function fmtPt(num, decimals = 2) {
   return Number(num).toFixed(decimals).replace('.', ',');
@@ -16,6 +16,8 @@ export class GameHUD {
       hadWrongAttempt: false
     };
     this.openModal = 'welcome'; // 'welcome' | 'sign' | 'trackResult' | 'challenge' | 'notebook' | 'victory' | null
+    this.hasSubmitted = false;
+    this.isSubmitting = false;
 
     this._cacheElements();
     this._populateStaticNotebook();
@@ -156,6 +158,9 @@ export class GameHUD {
       subExplore: document.getElementById('sub-explore'),
       subDuration: document.getElementById('sub-duration'),
       subVerifyCode: document.getElementById('sub-verify-code'),
+      subSuccessBox: document.getElementById('sub-success-box'),
+      subErrorBox: document.getElementById('sub-error-box'),
+      subErrorText: document.getElementById('sub-error-text'),
       subUnconfiguredNote: document.getElementById('sub-unconfigured-note'),
       btnCopySummary: document.getElementById('btn-copy-summary'),
       btnLaunchForms: document.getElementById('btn-launch-forms'),
@@ -285,19 +290,48 @@ export class GameHUD {
       }
     });
 
-    this.el.btnLaunchForms.addEventListener('click', () => {
-      if (!this.latestPayload) return;
+    this.el.btnLaunchForms.addEventListener('click', async () => {
+      if (!this.latestPayload || this.isSubmitting || this.hasSubmitted) return;
       const snapshot = this.cb.getSubmissionData ? this.cb.getSubmissionData() : null;
       if (!snapshot || snapshot.completedCount < snapshot.totalChallenges) {
-        this.showToast('🔒 Conclua todos os desafios antes de enviar o formulário!');
+        this.showToast('🔒 Conclua todos os desafios antes de registrar!');
         return;
       }
       if (!this.latestPayload.isConfigured) {
-        this.showToast('⚠️ Configure a URL do Google Forms em src/config/forms.js primeiro.');
+        this.showToast('⚠️ Configure o destino da planilha em src/config/forms.js primeiro.');
         return;
       }
-      window.open(this.latestPayload.prefilledUrl, '_blank', 'noopener,noreferrer');
-      this.showToast('📤 Google Forms aberto! Confira seus dados e clique em Enviar.', true);
+
+      const cleanName = this.el.subEditName.value.trim();
+      const cleanClass = this.el.subEditClass.value.trim();
+      if (!cleanName || !cleanClass) {
+        this.showToast('Informe seu nome completo e turma antes de enviar!');
+        return;
+      }
+
+      this.isSubmitting = true;
+      this.el.subErrorBox.classList.add('hidden');
+      this.el.btnLaunchForms.disabled = true;
+      this.el.btnLaunchForms.textContent = '⏳ Registrando dados...';
+
+      try {
+        await submitResultDirectly(this.latestPayload);
+        this.hasSubmitted = true;
+        this.el.subEditName.disabled = true;
+        this.el.subEditClass.disabled = true;
+        this.el.subSuccessBox.classList.remove('hidden');
+        this.el.btnLaunchForms.textContent = '✅ Dados Registrados';
+        this.el.btnOpenSubmit.innerHTML = '<span>✅</span><span class="btn-label">Registrado</span>';
+        this.showToast('✅ Dados registrados com sucesso na planilha!', true);
+      } catch (err) {
+        this.el.subErrorText.textContent =
+          'Verifique sua conexão com a internet e tente novamente. Se o problema continuar, use o botão "Copiar Comprovante".';
+        this.el.subErrorBox.classList.remove('hidden');
+        this.el.btnLaunchForms.disabled = false;
+        this.el.btnLaunchForms.textContent = '📤 Tentar Enviar Novamente';
+      } finally {
+        this.isSubmitting = false;
+      }
     });
 
     // Som
@@ -775,7 +809,11 @@ export class GameHUD {
     this.el.subVerifyCode.textContent = payload.verificationCode;
 
     this.el.subUnconfiguredNote.classList.toggle('hidden', payload.isConfigured);
-    this.el.btnLaunchForms.disabled = !payload.isConfigured;
+    this.el.btnLaunchForms.disabled = !payload.isConfigured || this.hasSubmitted || this.isSubmitting;
+    if (this.hasSubmitted) {
+      this.el.subSuccessBox.classList.remove('hidden');
+      this.el.btnLaunchForms.textContent = '✅ Dados Registrados';
+    }
   }
 
   // ==================== TELA DE VITÓRIA ====================

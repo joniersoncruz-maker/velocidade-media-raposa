@@ -1,20 +1,23 @@
 /**
- * Configuração do Google Forms pré-preenchido + gerador de Código Verificador.
+ * Envio direto para Google Sheets (sem abrir página do Google Forms para o aluno)
+ * + Gerador de Código Verificador antifraude.
  *
- * COMO CONFIGURAR EM 2 MINUTOS:
- * 1. Crie um Google Forms com 6 perguntas de "Resposta curta":
- *    - Nome do Aluno
- *    - Turma
- *    - Pontuação
- *    - Desafios Concluídos
- *    - Detalhes da Exploração
- *    - Código Verificador
- * 2. Abra o arquivo configurar-professor.html no navegador, cole o "Link preenchido automaticamente"
- *    do seu Google Forms e copie o bloco abaixo já preenchido com seus IDs reais!
+ * SUPORTA DOIS MODOS AUTOMÁTICOS:
+ * 1) Direto no Google Sheets via Apps Script (RECOMENDADO — confirmação real da gravação):
+ *    Basta colar a URL do seu Web App do Google Apps Script em `sheetsWebAppUrl` abaixo.
+ *    (O script pronto está em configurar-professor.html e no README.md.)
+ *
+ * 2) Envio silencioso via Google Forms -> Planilha vinculada (JÁ CONFIGURADO):
+ *    Enquanto `sheetsWebAppUrl` estiver vazio, o jogo envia silenciosamente em segundo plano
+ *    para o endpoint /formResponse do seu Google Forms, que grava uma nova linha na planilha
+ *    vinculada sem abrir nenhuma aba para o aluno!
  */
 
 export const GOOGLE_FORMS_CONFIG = {
-  // URL do Google Forms do professor (terminando em /viewform)
+  // MODO 1 (Ativo): URL do App da Web do Google Apps Script conectado direto ao Google Sheets
+  sheetsWebAppUrl: 'https://script.google.com/macros/s/AKfycbztn8nL_h82jU8P-l-oz28u8c2rElKL6NGMjdVBrDqkBeFB5ZFVDeNE7t714GyBk1kwwA/exec',
+
+  // MODO 2 (Fallback automático já ativo): URL do Google Forms do professor
   formBaseUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSdJP0OYafu_ZrigAIOUu4LDkOd5KqR6AP0A6-lFqNOBzP2ZFA/viewform',
 
   // Códigos entry.XXXXXXX mapeados para cada pergunta do formulário
@@ -28,14 +31,25 @@ export const GOOGLE_FORMS_CONFIG = {
   }
 };
 
-// Chave secreta usada para gerar o código verificador (você pode personalizar antes de publicar!)
+// Chave usada para gerar o código verificador
 const VERIFY_SALT = 'FISICA-VM-RAPOSA-2026';
+
+export function isDirectSheetsConfigured() {
+  return (
+    Boolean(GOOGLE_FORMS_CONFIG.sheetsWebAppUrl) &&
+    GOOGLE_FORMS_CONFIG.sheetsWebAppUrl.startsWith('https://script.google.com/')
+  );
+}
 
 export function isGoogleFormsConfigured() {
   return (
     Boolean(GOOGLE_FORMS_CONFIG.formBaseUrl) &&
     !GOOGLE_FORMS_CONFIG.formBaseUrl.includes('SEU_FORM_ID_AQUI')
   );
+}
+
+export function isSubmissionConfigured() {
+  return isDirectSheetsConfigured() || isGoogleFormsConfigured();
 }
 
 function normalizeText(str) {
@@ -50,8 +64,6 @@ function normalizeText(str) {
 /**
  * Gera um código verificador determinístico (formato VM-XXXX-XXXX) vinculado a:
  * Nome + Turma + Pontuação + Desafios Concluídos.
- * Se o aluno alterar manualmente a pontuação ou o número de desafios no formulário,
- * o código deixará de bater na ferramenta de validação do professor!
  */
 export function generateVerificationCode({ name, turma, score, challengesText }) {
   const payload = [
@@ -62,14 +74,13 @@ export function generateVerificationCode({ name, turma, score, challengesText })
     normalizeText(challengesText)
   ].join('|');
 
-  // Duplo hash FNV-1a 32-bit com sementes distintas -> 8 dígitos hexadecimais
   let h1 = 0x811c9dc5;
   let h2 = 0x9e3779b1;
   for (let i = 0; i < payload.length; i++) {
     const c = payload.charCodeAt(i);
     h1 ^= c;
     h1 = Math.imul(h1, 0x01000193) >>> 0;
-    h2 ^= c + (i * 31);
+    h2 ^= c + i * 31;
     h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
   }
 
@@ -86,7 +97,7 @@ export function formatDuration(seconds) {
 }
 
 /**
- * Monta o pacote completo de resultado + link do Google Forms pré-preenchido.
+ * Monta o pacote completo de dados do aluno para envio direto.
  */
 export function buildSubmissionPayload({
   studentName,
@@ -111,18 +122,6 @@ export function buildSubmissionPayload({
     challengesText
   });
 
-  const params = new URLSearchParams();
-  params.set('usp', 'pp_url');
-  const e = GOOGLE_FORMS_CONFIG.entries;
-  if (e.name) params.set(e.name, studentName);
-  if (e.turma) params.set(e.turma, studentClass);
-  if (e.score) params.set(e.score, String(score));
-  if (e.challenges) params.set(e.challenges, challengesText);
-  if (e.details) params.set(e.details, detailsText);
-  if (e.verificationCode) params.set(e.verificationCode, verificationCode);
-
-  const prefilledUrl = `${GOOGLE_FORMS_CONFIG.formBaseUrl}?${params.toString()}`;
-
   const plainSummary = [
     `🦊 Velocidade Média – A Física em Movimento`,
     `Aluno: ${studentName}`,
@@ -141,8 +140,73 @@ export function buildSubmissionPayload({
     detailsText,
     durationText,
     verificationCode,
-    prefilledUrl,
     plainSummary,
-    isConfigured: isGoogleFormsConfigured()
+    isConfigured: isSubmissionConfigured()
   };
+}
+
+/**
+ * Envia os dados silenciosamente em segundo plano direto para a planilha Google Sheets
+ * (sem abrir o formulário nem redirecionar o aluno).
+ */
+export async function submitResultDirectly(payload) {
+  // Modo 1: Google Apps Script direto na planilha Google Sheets
+  if (isDirectSheetsConfigured()) {
+    const res = await fetch(GOOGLE_FORMS_CONFIG.sheetsWebAppUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        studentName: payload.studentName,
+        studentClass: payload.studentClass,
+        score: payload.score,
+        challengesText: payload.challengesText,
+        detailsText: payload.detailsText,
+        verificationCode: payload.verificationCode
+      })
+    });
+
+    if (!res.ok) {
+      throw new Error(`Falha ao gravar na planilha (HTTP ${res.status}).`);
+    }
+
+    try {
+      const json = await res.json();
+      if (json && json.ok === false) {
+        throw new Error(json.error || 'Erro retornado pelo Apps Script.');
+      }
+    } catch (err) {
+      // Se não for JSON por redirecionamento opaco, ainda consideramos gravado se res.ok
+      if (err instanceof Error && err.message.includes('Apps Script')) throw err;
+    }
+
+    return { mode: 'sheets-script', ok: true };
+  }
+
+  // Modo 2: Envio silencioso para /formResponse do Google Forms vinculado à planilha
+  if (isGoogleFormsConfigured()) {
+    const endpoint = GOOGLE_FORMS_CONFIG.formBaseUrl.replace(/\/viewform(\?.*)?$/, '/formResponse');
+    const body = new URLSearchParams();
+    const e = GOOGLE_FORMS_CONFIG.entries;
+    if (e.name) body.append(e.name, payload.studentName);
+    if (e.turma) body.append(e.turma, payload.studentClass);
+    if (e.score) body.append(e.score, String(payload.score));
+    if (e.challenges) body.append(e.challenges, payload.challengesText);
+    if (e.details) body.append(e.details, payload.detailsText);
+    if (e.verificationCode) body.append(e.verificationCode, payload.verificationCode);
+
+    await fetch(endpoint, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+      },
+      body: body.toString()
+    });
+
+    return { mode: 'forms-background', ok: true };
+  }
+
+  throw new Error('Destino de envio não configurado em src/config/forms.js.');
 }

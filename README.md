@@ -4,24 +4,18 @@ Jogo 3D educativo de Física para navegador (computadores, celulares e tablets),
 
 ---
 
-## Parte 1 — Como conectar seu Google Forms pré-preenchido (2 minutos)
+## Parte 1 — Gravação direta no Google Sheets (sem abrir formulário para o aluno)
 
-Os alunos informam **Nome completo** e **Turma** ao entrar no jogo. Ao clicar em **📤 Enviar** (no topo da tela ou ao concluir os desafios), o jogo abre o seu **Google Forms** já preenchido automaticamente com pontuação, desafios concluídos, placas lidas, trilhas medidas, tempo jogado e um **Código Verificador** antifraude. O aluno só precisa conferir e clicar em **Enviar**!
+Os alunos informam **Nome completo** e **Turma** ao entrar no jogo. **Somente após concluir todos os 9/9 desafios**, o botão **📤 Enviar** é liberado. Ao clicar em **Enviar e Registrar**, o jogo grava os dados silenciosamente direto na sua planilha e mostra apenas a mensagem **"✅ Dados registrados com sucesso!"** na tela do aluno.
 
-### Passo a passo:
-1. Acesse [forms.new](https://forms.new) e crie um formulário com **6 perguntas de "Resposta curta"**, exatamente nesta ordem:
-   1. `Nome do Aluno`
-   2. `Turma`
-   3. `Pontuação`
-   4. `Desafios Concluídos`
-   5. `Detalhes da Exploração`
-   6. `Código Verificador`
-2. No canto superior direito do Google Forms, clique nos **3 pontinhos (⋮)** → **"Gerar link preenchido automaticamente"**.
-3. Preencha qualquer texto de exemplo nos 6 campos (ex.: `A`, `B`, `C`, `D`, `E`, `F`), clique em **"Gerar link"** e depois em **"Copiar link"**.
-4. Abra o arquivo `configurar-professor.html` no navegador (por exemplo, em `http://localhost:8080/configurar-professor.html` ou no seu link do GitHub Pages).
-5. Cole o link copiado e clique em **"✨ Extrair IDs Automaticamente"**.
-6. Copie o bloco gerado e substitua `GOOGLE_FORMS_CONFIG` dentro do arquivo `src/config/forms.js`.
-7. Na aba **Respostas** do seu Google Forms, clique em **"Link para as Planilhas"** para acompanhar automaticamente todos os alunos em uma planilha!
+### Modo 1 — Direto no Google Sheets via Apps Script (Recomendado — 2 minutos)
+1. Abra ou crie uma planilha em [sheets.new](https://sheets.new).
+2. Clique em **Extensões → Apps Script**, cole o script pronto que está em `configurar-professor.html` (seção 1) e salve.
+3. Clique em **Implantar → Nova implantação → App da Web** (*Executar como: Eu* | *Quem pode acessar: Qualquer pessoa*).
+4. Copie a URL gerada (termina com `/exec`) e cole no campo `sheetsWebAppUrl` em `src/config/forms.js`.
+
+### Modo 2 — Envio silencioso via Google Forms → Planilha vinculada (já pré-configurado)
+Enquanto `sheetsWebAppUrl` estiver vazio, o jogo envia automaticamente em segundo plano para o endpoint `/formResponse` do Google Forms configurado em `src/config/forms.js` (basta ativar **Link para as Planilhas** na aba *Respostas* do Forms e manter *Limitar a 1 resposta* desativado).
 
 ### Como conferir se a pontuação é autêntica?
 Abra `configurar-professor.html` (seção 2 ou 3), cole os dados da planilha do Google Forms e clique em **Validar**. Se o aluno tiver editado manualmente a pontuação ou o número de desafios antes de enviar o formulário, o código verificador aparecerá como **❌ Inválido**.
