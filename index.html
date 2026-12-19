@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Velocidade Média – A Física em Movimento 🦊</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Viewport 3D -->
+  <div id="canvas-container" aria-label="Cenário 3D da Floresta Mágica"></div>
+
+  <!-- ================= BARRA SUPERIOR (HUD) ================= -->
+  <header id="top-hud" class="glass-panel">
+    <div class="hud-brand">
+      <span class="brand-icon" aria-hidden="true">🦊</span>
+      <div class="brand-text">
+        <h1>Velocidade Média</h1>
+        <p>A Física em Movimento</p>
+      </div>
+    </div>
+
+    <div class="hud-progress-wrap" aria-label="Progresso dos desafios">
+      <div class="progress-header">
+        <span id="progress-label">Desafios: 0 / 9</span>
+        <span id="progress-percent" class="progress-percent">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="hud-stats">
+      <div class="stat-pill" title="Pontuação total">
+        <span class="stat-icon">⭐</span>
+        <div>
+          <span class="stat-val" id="stat-score">0</span>
+          <span class="stat-lbl">Pontos</span>
+        </div>
+      </div>
+      <div class="stat-pill" title="Questões acertadas">
+        <span class="stat-icon">🎯</span>
+        <div>
+          <span class="stat-val" id="stat-correct">0</span>
+          <span class="stat-lbl">Acertos</span>
+        </div>
+      </div>
+      <div class="stat-pill hide-xs" title="Placas educativas descobertas">
+        <span class="stat-icon">📘</span>
+        <div>
+          <span class="stat-val" id="stat-signs">0/5</span>
+          <span class="stat-lbl">Placas</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button id="btn-notebook" class="btn-hud btn-primary" title="Abrir Caderno de Física (tecla C)">
+        <span>📖</span>
+        <span class="btn-label">Caderno de Física</span>
+      </button>
+      <button id="btn-instructions" class="btn-hud btn-instructions-hud" title="Ver instruções passo a passo para finalizar o jogo">
+        <span>📋</span>
+        <span class="btn-label">Instruções</span>
+      </button>
+      <button id="btn-open-submit" class="btn-hud btn-submit-hud hidden" title="Enviar e registrar pontuação (liberado após concluir todos os desafios)">
+        <span>📤</span>
+        <span class="btn-label">Enviar</span>
+      </button>
+      <button id="btn-toggle-touch" class="btn-hud btn-icon-only" title="Mostrar ou ocultar botões virtuais na tela">
+        🎮
+      </button>
+      <button id="btn-mute" class="btn-hud btn-icon-only" title="Ativar ou silenciar sons">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= BANNER DE CRONÔMETRO (DESAFIO DE MOVIMENTO) ================= -->
+  <section id="track-banner" class="glass-panel hidden" aria-live="polite">
+    <div class="track-banner-top">
+      <div class="track-title-wrap">
+        <span class="track-live-dot"></span>
+        <strong id="track-name">Trilha Reta do Riacho</strong>
+      </div>
+      <button id="btn-cancel-track" class="btn-mini" title="Cancelar medição">✕</button>
+    </div>
+    <div class="track-metrics">
+      <div class="track-metric">
+        <span class="metric-label">Distância (ΔS)</span>
+        <span class="metric-value" id="track-distance">20 m</span>
+      </div>
+      <div class="track-metric highlight">
+        <span class="metric-label">Tempo (Δt)</span>
+        <span class="metric-value" id="track-time">0,00 s</span>
+      </div>
+      <div class="track-metric">
+        <span class="metric-label">Fórmula</span>
+        <span class="metric-value formula-mini">Vm = ΔS / Δt</span>
+      </div>
+    </div>
+    <div class="track-progress-bar">
+      <div id="track-progress-fill" class="track-progress-fill" style="width: 0%"></div>
+    </div>
+    <p class="track-hint">Siga a trilha até o arco <strong>CHEGADA</strong> para registrar sua velocidade média!</p>
+  </section>
+
+  <!-- ================= TOAST / FEEDBACK RÁPIDO ================= -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- ================= DICA DE CONTROLES (CANTO INFERIOR DIREITO) ================= -->
+  <aside id="controls-hint" class="glass-panel">
+    <span><strong>WASD / Setas</strong> Mover</span>
+    <span><strong>Shift</strong> Correr</span>
+    <span><strong>Espaço</strong> Pular</span>
+    <span><strong>Mouse / Toque</strong> Girar 360°</span>
+    <span class="auto-badge">✨ Aproxime-se dos anéis no chão</span>
+  </aside>
+
+  <!-- ================= MINI-MAPA DA FLORESTA ================= -->
+  <aside id="minimap-panel" class="glass-panel" aria-label="Mapa da floresta">
+    <canvas id="minimap-canvas" width="164" height="164"></canvas>
+    <div class="minimap-legend">
+      <span><i class="dot dot-sign"></i>Placas</span>
+      <span><i class="dot dot-track"></i>Pistas</span>
+      <span><i class="dot dot-ch"></i>Desafios</span>
+    </div>
+  </aside>
+
+  <!-- ================= CONTROLES VIRTUAIS (CELULARES E TABLETS) ================= -->
+  <div id="virtual-controls" class="virtual-controls hidden" aria-label="Controles virtuais na tela">
+    <div class="dpad">
+      <button class="vbtn vbtn-up" data-dir="up" aria-label="Mover para frente">▲</button>
+      <div class="dpad-mid">
+        <button class="vbtn vbtn-left" data-dir="left" aria-label="Mover para esquerda">◀</button>
+        <div class="dpad-center">🦊</div>
+        <button class="vbtn vbtn-right" data-dir="right" aria-label="Mover para direita">▶</button>
+      </div>
+      <button class="vbtn vbtn-down" data-dir="down" aria-label="Mover para trás">▼</button>
+    </div>
+    <div class="vactions">
+      <button id="vbtn-run" class="vbtn vbtn-action" aria-label="Alternar corrida">⚡<span>Correr</span></button>
+      <button id="vbtn-jump" class="vbtn vbtn-action vbtn-jump" aria-label="Pular">⬆<span>Pular</span></button>
+    </div>
+  </div>
+
+  <!-- ================= CARD INFORMATIVO (PLACAS EDUCATIVAS) ================= -->
+  <section id="sign-card" class="info-card glass-panel hidden" role="dialog" aria-labelledby="sign-title">
+    <div class="info-card-header">
+      <span id="sign-badge" class="pill-badge">Conceito Fundamental</span>
+      <button id="btn-close-sign" class="btn-close" aria-label="Fechar placa">✕</button>
+    </div>
+    <h2 id="sign-title">O que é Velocidade Média?</h2>
+    <div id="sign-formula" class="formula-box">Vm = ΔS / Δt</div>
+    <p id="sign-summary" class="card-text"></p>
+    <ul id="sign-bullets" class="card-bullets"></ul>
+    <div class="example-box">
+      <span class="example-tag">💡 Exemplo Prático</span>
+      <p id="sign-example"></p>
+    </div>
+    <div class="card-footer">
+      <button id="btn-sign-notebook" class="btn-secondary">📖 Ver no Caderno</button>
+      <button id="btn-sign-ok" class="btn-primary">Entendi! Continuar 🦊</button>
+    </div>
+  </section>
+
+  <!-- ================= CARD RESULTADO DO PERCURSO CRONOMETRADO ================= -->
+  <section id="track-result-card" class="info-card glass-panel hidden" role="dialog" aria-labelledby="track-res-title">
+    <div class="info-card-header">
+      <span class="pill-badge badge-amber">⏱️ Medição Concluída!</span>
+      <button id="btn-close-track-res" class="btn-close" aria-label="Fechar resultado">✕</button>
+    </div>
+    <h2 id="track-res-title">Trilha Reta do Riacho</h2>
+    <div class="track-res-grid">
+      <div class="res-box">
+        <span>Distância (ΔS)</span>
+        <strong id="res-ds">20 m</strong>
+      </div>
+      <div class="res-box">
+        <span>Tempo (Δt)</span>
+        <strong id="res-dt">4,20 s</strong>
+      </div>
+      <div class="res-box accent">
+        <span>Velocidade Média</span>
+        <strong id="res-vm-ms">4,76 m/s</strong>
+      </div>
+      <div class="res-box accent-alt">
+        <span>Em km/h (× 3,6)</span>
+        <strong id="res-vm-kmh">17,1 km/h</strong>
+      </div>
+    </div>
+    <div id="res-calc-detail" class="formula-box small">Vm = 20 m / 4,20 s = 4,76 m/s</div>
+    <p id="res-benchmark" class="card-text"></p>
+    <div class="card-footer">
+      <button id="btn-track-res-ok" class="btn-primary">Continuar Exploração 🦊</button>
+    </div>
+  </section>
+
+  <!-- ================= MODAL DE DESAFIO EDUCATIVO ================= -->
+  <div id="challenge-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ch-title">
+    <div class="modal-card glass-panel challenge-modal">
+      <div class="modal-header">
+        <div>
+          <span id="ch-level-badge" class="level-chip level-1">Compreendendo o movimento</span>
+          <h2 id="ch-title">A Primeira Medição da Raposa</h2>
+        </div>
+        <span id="ch-points-badge" class="points-chip">+100 pts</span>
+      </div>
+
+      <p id="ch-story" class="ch-story"></p>
+
+      <div id="ch-data-chips" class="data-chips"></div>
+
+      <div class="ch-question-box">
+        <p id="ch-question"></p>
+      </div>
+
+      <div id="ch-options" class="options-grid"></div>
+
+      <!-- Dica ao errar -->
+      <div id="ch-hint-box" class="feedback-box hint-box hidden">
+        <div class="fb-title">💡 Dica da Raposa</div>
+        <p id="ch-hint-text"></p>
+      </div>
+
+      <!-- Resolução Comentada (obrigatória antes de avançar) -->
+      <div id="ch-solution-box" class="feedback-box solution-box hidden">
+        <div class="fb-title" id="ch-solution-heading">📘 Resolução Comentada</div>
+        <div id="ch-solution-formula" class="formula-box small">Vm = ΔS / Δt</div>
+        <ol id="ch-solution-steps" class="solution-steps"></ol>
+        <p id="ch-solution-conclusion" class="solution-conclusion"></p>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-left">
+          <button id="btn-ch-retry" class="btn-secondary hidden">🔄 Tentar Novamente</button>
+          <button id="btn-ch-show-solution" class="btn-outline hidden">📘 Ver Resolução Comentada</button>
+        </div>
+        <div class="footer-right">
+          <span id="ch-advance-lock-note" class="lock-note">Responda e visualize a explicação para avançar</span>
+          <button id="btn-ch-continue" class="btn-primary" disabled>Continuar Exploração →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CADERNO DE FÍSICA ================= -->
+  <div id="notebook-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nb-title">
+    <div class="modal-card glass-panel notebook-modal">
+      <div class="modal-header">
+        <div>
+          <span class="pill-badge">📖 Material de Apoio</span>
+          <h2 id="nb-title">Caderno de Física – Velocidade Média</h2>
+        </div>
+        <button id="btn-close-notebook" class="btn-close" aria-label="Fechar Caderno de Física">✕</button>
+      </div>
+
+      <div class="nb-tabs" role="tablist">
+        <button class="nb-tab active" data-tab="conceitos" role="tab">📐 Fórmula e Conceitos</button>
+        <button class="nb-tab" data-tab="conversao" role="tab">🔄 Conversão (m/s ↔ km/h)</button>
+        <button class="nb-tab" data-tab="diario" role="tab">🧭 Desafios e Medições</button>
+      </div>
+
+      <!-- Aba 1: Fórmula e Conceitos -->
+      <div class="nb-panel active" id="nb-panel-conceitos">
+        <div class="formula-hero">
+          <div class="formula-main">Vm = ΔS / Δt</div>
+          <div class="formula-legend">
+            <div><strong>Vm</strong> = velocidade média (m/s ou km/h)</div>
+            <div><strong>ΔS</strong> = deslocamento escalar ou distância percorrida (m ou km)</div>
+            <div><strong>Δt</strong> = intervalo de tempo gasto no movimento (s ou h)</div>
+          </div>
+        </div>
+
+        <h3>Como interpretar?</h3>
+        <p class="nb-text">
+          A velocidade média mostra quantos metros (ou quilômetros) um corpo percorre, em média, a cada segundo (ou hora).
+          Quanto <strong>maior a distância</strong> no mesmo tempo, ou quanto <strong>menor o tempo</strong> na mesma distância,
+          <strong>maior será a velocidade média</strong>!
+        </p>
+
+        <h3>Velocidade Média no Cotidiano</h3>
+        <div id="nb-everyday-list" class="everyday-grid"></div>
+      </div>
+
+      <!-- Aba 2: Conversão de Unidades -->
+      <div class="nb-panel" id="nb-panel-conversao">
+        <div class="conversion-hero">
+          <div class="conv-badge">Relação Fundamental</div>
+          <div class="formula-main">1 m/s = 3,6 km/h</div>
+          <div class="conv-arrows">
+            <div class="conv-rule">
+              <span class="unit">m/s</span>
+              <span class="arrow">× 3,6 ➜</span>
+              <span class="unit">km/h</span>
+            </div>
+            <div class="conv-rule">
+              <span class="unit">km/h</span>
+              <span class="arrow">÷ 3,6 ➜</span>
+              <span class="unit">m/s</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="converter-widget">
+          <h3>Calculadora Interativa de Conversão</h3>
+          <div class="converter-inputs">
+            <label>
+              <span>Velocidade em <strong>m/s</strong></span>
+              <input type="number" id="conv-ms" value="10" step="0.5" />
+            </label>
+            <div class="conv-equals">⇄</div>
+            <label>
+              <span>Velocidade em <strong>km/h</strong></span>
+              <input type="number" id="conv-kmh" value="36" step="1" />
+            </label>
+          </div>
+          <p id="conv-explanation" class="conv-exp">10 m/s × 3,6 = 36,0 km/h</p>
+        </div>
+
+        <div class="nb-examples-row">
+          <div class="mini-example"><strong>5 m/s</strong> × 3,6 = <strong>18 km/h</strong></div>
+          <div class="mini-example"><strong>10 m/s</strong> × 3,6 = <strong>36 km/h</strong></div>
+          <div class="mini-example"><strong>20 m/s</strong> × 3,6 = <strong>72 km/h</strong></div>
+          <div class="mini-example"><strong>90 km/h</strong> ÷ 3,6 = <strong>25 m/s</strong></div>
+        </div>
+      </div>
+
+      <!-- Aba 3: Desafios e Experimentos Encontrados -->
+      <div class="nb-panel" id="nb-panel-diario">
+        <h3>⏱️ Suas Medições nas Trilhas</h3>
+        <div id="nb-tracks-log" class="log-list">
+          <p class="empty-note">Passe pelos arcos de PARTIDA e CHEGADA na floresta para registrar suas medições reais!</p>
+        </div>
+
+        <h3>⭐ Desafios Concluídos</h3>
+        <div id="nb-challenges-log" class="log-list">
+          <p class="empty-note">Explore os totens luminosos na floresta para resolver os desafios de Física!</p>
+        </div>
+
+        <h3>📘 Placas Descobertas</h3>
+        <div id="nb-signs-log" class="log-list">
+          <p class="empty-note">Aproxime-se das placas educativas espalhadas pelas trilhas.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TELA INICIAL (BOAS-VINDAS) ================= -->
+  <div id="welcome-overlay" class="modal-backdrop">
+    <div class="modal-card glass-panel welcome-modal">
+      <div class="welcome-badge">🌲 Jogo 3D Educativo de Física</div>
+      <h1>Velocidade Média</h1>
+      <p class="welcome-subtitle">A Física em Movimento</p>
+      <p class="welcome-desc">
+        Guie a raposa por uma floresta mágica ensolarada! Explore trilhas retas, pontes e colinas,
+        meça tempos reais em percursos cronometrados e resolva desafios progressivos sobre
+        <strong>distância (ΔS)</strong>, <strong>tempo (Δt)</strong> e <strong>velocidade média (Vm)</strong>.
+      </p>
+
+      <div class="welcome-formula-strip">
+        <span><strong>Vm = ΔS / Δt</strong></span>
+        <span class="sep">•</span>
+        <span><strong>1 m/s = 3,6 km/h</strong></span>
+      </div>
+
+      <div class="welcome-controls-grid">
+        <div class="wc-item">
+          <span class="wc-icon">⌨️</span>
+          <div><strong>WASD ou Setas</strong><br />Caminhar (Shift corre, Espaço pula)</div>
+        </div>
+        <div class="wc-item">
+          <span class="wc-icon">🎥</span>
+          <div><strong>Câmera 360°</strong><br />Arraste com mouse ou toque na tela</div>
+        </div>
+        <div class="wc-item">
+          <span class="wc-icon">✨</span>
+          <div><strong>Coleta Automática</strong><br />Entre nos anéis brilhantes no chão</div>
+        </div>
+      </div>
+
+      <form id="student-id-form" class="student-form" novalidate>
+        <div class="student-inputs-row">
+          <label class="student-field">
+            <span>Nome completo do aluno</span>
+            <input type="text" id="student-name" placeholder="Ex.: Maria Oliveira" maxlength="80" required autocomplete="name" />
+          </label>
+          <label class="student-field">
+            <span>Turma</span>
+            <input type="text" id="student-class" placeholder="Ex.: 1º Ano A" maxlength="32" required />
+          </label>
+        </div>
+        <p id="student-form-error" class="form-error hidden">Informe seu nome e sua turma para iniciar e registrar sua pontuação.</p>
+        <button id="btn-start-game" type="submit" class="btn-primary btn-large">
+          Explorar a Floresta 🦊
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE INSTRUÇÕES (PASSO A PASSO) ================= -->
+  <div id="instructions-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inst-title">
+    <div class="modal-card glass-panel instructions-modal">
+      <div class="modal-header">
+        <div>
+          <span class="pill-badge">📋 Guia do Estudante</span>
+          <h2 id="inst-title">Como Concluir o Jogo e Enviar sua Pontuação</h2>
+        </div>
+        <button id="btn-close-instructions" class="btn-close" aria-label="Fechar instruções">✕</button>
+      </div>
+
+      <div id="inst-status-banner" class="inst-status-banner">
+        🎯 Progresso atual: <strong>0 / 9 desafios</strong> — conclua todos para liberar o envio!
+      </div>
+
+      <ol class="inst-steps">
+        <li>
+          <strong>1. Explore a Floresta Mágica</strong>
+          <p>
+            Movimente a raposa com <strong>WASD</strong> ou <strong>Setas</strong> (segure <strong>Shift</strong> para correr e <strong>Espaço</strong> para pular).
+            Arraste o <strong>mouse</strong> ou o <strong>dedo na tela</strong> para girar a câmera em 360°. Em celulares/tablets, use os botões virtuais (🎮).
+          </p>
+        </li>
+        <li>
+          <strong>2. Leia as Placas Educativas e consulte o Caderno de Física</strong>
+          <p>
+            Aproxime-se dos <strong>anéis azuis no chão</strong> para abrir automaticamente as placas com a fórmula <strong>Vm = ΔS / Δt</strong> e a conversão <strong>1 m/s = 3,6 km/h</strong>.
+            Sempre que tiver dúvida, clique em <strong>📖 Caderno de Física</strong> (ou tecla <code>C</code>).
+          </p>
+        </li>
+        <li>
+          <strong>3. Experimente as Trilhas Cronometradas</strong>
+          <p>
+            Passe pelos arcos de <strong>PARTIDA</strong> e corra até a <strong>CHEGADA</strong> (usando as pontes de madeira para atravessar o rio) para medir na prática sua distância, seu tempo e sua velocidade média.
+          </p>
+        </li>
+        <li>
+          <strong>4. Complete TODOS os 9 Desafios da Floresta</strong>
+          <p>
+            Use o <strong>Mini-Mapa</strong> para localizar todos os <strong>9 totens de desafio</strong> espalhados pela floresta e entre no anel brilhante de cada um.
+            Se errar, leia a <strong>Dica da Raposa</strong> e tente novamente; ao acertar, leia a <strong>Resolução Comentada</strong> e clique em <strong>Continuar Exploração</strong>.
+            Cada desafio concluído fica dourado (<strong>✓ Concluído</strong>) e não se repete.
+          </p>
+        </li>
+        <li>
+          <strong>5. Envie e Registre sua Pontuação ao Professor</strong>
+          <p>
+            Assim que concluir os <strong>9 / 9 desafios</strong>, o botão laranja <strong>📤 Enviar</strong> aparecerá automaticamente na barra superior e na tela final de parabéns.
+            Clique nele, confira seu <strong>Nome</strong> e <strong>Turma</strong> e clique em <strong>📤 Enviar e Registrar</strong> — seus dados serão salvos automaticamente na planilha do professor e você verá a confirmação na tela!
+          </p>
+        </li>
+      </ol>
+
+      <div class="card-footer">
+        <button id="btn-inst-ok" class="btn-primary">Entendi! Continuar Explorando 🦊</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE ENVIO DE RESULTADO (DIRETO PARA GOOGLE SHEETS) ================= -->
+  <div id="submit-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sub-title">
+    <div class="modal-card glass-panel submit-modal">
+      <div class="modal-header">
+        <div>
+          <span class="pill-badge badge-amber">📤 Registro de Atividade</span>
+          <h2 id="sub-title">Registrar Pontuação</h2>
+        </div>
+        <button id="btn-close-submit" class="btn-close" aria-label="Fechar janela de envio">✕</button>
+      </div>
+
+      <p id="sub-intro-text" class="card-text">
+        Parabéns por concluir todos os desafios! Confira seus dados abaixo e clique em <strong>Enviar e Registrar</strong> para salvar sua pontuação diretamente na planilha do professor.
+      </p>
+
+      <div class="submit-identity-row">
+        <label class="student-field">
+          <span>Aluno(a)</span>
+          <input type="text" id="sub-edit-name" maxlength="80" />
+        </label>
+        <label class="student-field">
+          <span>Turma</span>
+          <input type="text" id="sub-edit-class" maxlength="32" />
+        </label>
+      </div>
+
+      <div class="track-res-grid">
+        <div class="res-box accent">
+          <span>Pontuação</span>
+          <strong id="sub-score">0</strong>
+        </div>
+        <div class="res-box">
+          <span>Desafios Concluídos</span>
+          <strong id="sub-challenges">0 / 9</strong>
+        </div>
+        <div class="res-box">
+          <span>Placas e Trilhas</span>
+          <strong id="sub-explore">0/5 • 0 trilhas</strong>
+        </div>
+        <div class="res-box accent-alt">
+          <span>Tempo Jogado</span>
+          <strong id="sub-duration">0min 00s</strong>
+        </div>
+      </div>
+
+      <div class="verify-code-box">
+        <span class="verify-label">🔐 Código Verificador</span>
+        <strong id="sub-verify-code" class="verify-code">VM-0000-0000</strong>
+        <span class="verify-sub">Código único vinculado ao seu nome, turma, pontuação e desafios concluídos.</span>
+      </div>
+
+      <div id="sub-success-box" class="feedback-box solution-box hidden" aria-live="polite">
+        <div class="fb-title">✅ Dados registrados com sucesso!</div>
+        <p style="font-size: 0.9rem; line-height: 1.45; color: #d1fae5;">
+          Sua pontuação, seu tempo de exploração e seu código verificador foram enviados e salvos automaticamente na planilha do professor. Você já concluiu a atividade!
+        </p>
+      </div>
+
+      <div id="sub-error-box" class="feedback-box error-box hidden" aria-live="polite">
+        <div class="fb-title">⚠️ Não foi possível registrar agora</div>
+        <p id="sub-error-text" style="font-size: 0.86rem; line-height: 1.4;"></p>
+      </div>
+
+      <div id="sub-unconfigured-note" class="feedback-box hint-box hidden">
+        <div class="fb-title">⚠️ Planilha do professor ainda não configurada</div>
+        <p style="font-size: 0.85rem; line-height: 1.4;">
+          O professor precisa configurar a URL da planilha em <code>src/config/forms.js</code> (veja <code>configurar-professor.html</code>).
+        </p>
+      </div>
+
+      <div class="card-footer">
+        <button id="btn-copy-summary" class="btn-secondary">📋 Copiar Comprovante</button>
+        <button id="btn-launch-forms" class="btn-primary">📤 Enviar e Registrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TELA DE CONCLUSÃO (TODOS OS DESAFIOS) ================= -->
+  <div id="victory-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glass-panel welcome-modal">
+      <div class="welcome-badge badge-gold">🏆 Parabéns, Mestre da Cinemática!</div>
+      <h1>Floresta Concluída!</h1>
+      <p class="welcome-desc">
+        Você e a raposa completaram todos os <strong>9 desafios de Velocidade Média</strong> pela floresta mágica!
+      </p>
+      <div class="track-res-grid">
+        <div class="res-box accent">
+          <span>Pontuação Final</span>
+          <strong id="vic-score">0</strong>
+        </div>
+        <div class="res-box">
+          <span>Acertos</span>
+          <strong id="vic-correct">9 / 9</strong>
+        </div>
+        <div class="res-box">
+          <span>Placas Lidas</span>
+          <strong id="vic-signs">5 / 5</strong>
+        </div>
+        <div class="res-box accent-alt">
+          <span>Trilhas Medidas</span>
+          <strong id="vic-tracks">0</strong>
+        </div>
+      </div>
+      <div class="card-footer center">
+        <button id="btn-victory-submit" class="btn-primary">📤 Enviar e Registrar Pontuação</button>
+        <button id="btn-victory-notebook" class="btn-secondary">📖 Abrir Caderno</button>
+        <button id="btn-victory-explore" class="btn-secondary">Continuar Explorando 🦊</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
