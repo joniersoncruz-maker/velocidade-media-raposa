@@ -647,6 +647,166 @@ button:disabled {
   border-color: rgba(251, 191, 36, 0.45);
 }
 
+.badge-emerald {
+  background: rgba(16, 185, 129, 0.24);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.5);
+}
+
+.badge-coral {
+  background: rgba(244, 63, 94, 0.24);
+  color: #fda4af;
+  border-color: rgba(251, 113, 133, 0.55);
+}
+
+/* ================= MODAL DE ESCOLHA DE VELOCIDADE NA PARTIDA ================= */
+.track-choice-modal {
+  width: min(670px, 100%);
+}
+
+.tc-brief-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tc-brief-box {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  padding: 12px 14px;
+  text-align: center;
+}
+
+.tc-brief-box.accent {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.48);
+}
+
+.tc-brief-label {
+  display: block;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+
+.tc-brief-val {
+  display: block;
+  font-size: 1.65rem;
+  font-weight: 900;
+  color: #fef08a;
+  margin-top: 2px;
+}
+
+.tc-brief-sub {
+  display: block;
+  font-size: 0.74rem;
+  color: #fde68a;
+  margin-top: 2px;
+}
+
+.tc-prompt-bar {
+  background: rgba(14, 165, 233, 0.16);
+  border-left: 4px solid #38bdf8;
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 0.88rem;
+  color: #e0f2fe;
+  margin-bottom: 12px;
+}
+
+.tc-modes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mode-card-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  padding: 14px 10px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  color: #f8fafc;
+}
+
+.mode-card-btn:hover {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #34d399;
+  transform: translateY(-2px);
+}
+
+.mode-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.mode-name {
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.mode-speed {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.2);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fef08a;
+  font-size: 0.88rem;
+  font-weight: 900;
+}
+
+.mode-tag {
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.track-outcome-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  font-size: 0.95rem;
+}
+
+.track-outcome-banner.outcome-ok {
+  background: rgba(16, 185, 129, 0.24);
+  border: 1.5px solid rgba(52, 211, 153, 0.6);
+  color: #d1fae5;
+}
+
+.track-outcome-banner.outcome-bad {
+  background: rgba(244, 63, 94, 0.22);
+  border: 1.5px solid rgba(251, 113, 133, 0.6);
+  color: #ffe4e6;
+}
+
+.outcome-points {
+  font-weight: 900;
+  font-size: 1rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+@media (max-width: 640px) {
+  .tc-brief-grid,
+  .tc-modes-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .badge-gold {
   background: linear-gradient(135deg, #f59e0b, #eab308);
   color: #0f172a;

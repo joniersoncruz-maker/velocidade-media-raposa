@@ -96,27 +96,28 @@
       <div class="track-title-wrap">
         <span class="track-live-dot"></span>
         <strong id="track-name">Trilha Reta do Riacho</strong>
+        <span id="track-mode-pill" class="pill-badge">🏃 5 m/s</span>
       </div>
-      <button id="btn-cancel-track" class="btn-mini" title="Cancelar medição">✕</button>
+      <button id="btn-cancel-track" class="btn-mini" title="Cancelar percurso">✕</button>
     </div>
     <div class="track-metrics">
       <div class="track-metric">
         <span class="metric-label">Distância (ΔS)</span>
-        <span class="metric-value" id="track-distance">20 m</span>
+        <span class="metric-value" id="track-distance">0 / 20 m</span>
       </div>
       <div class="track-metric highlight">
         <span class="metric-label">Tempo (Δt)</span>
         <span class="metric-value" id="track-time">0,00 s</span>
       </div>
       <div class="track-metric">
-        <span class="metric-label">Fórmula</span>
-        <span class="metric-value formula-mini">Vm = ΔS / Δt</span>
+        <span class="metric-label">Meta (± tolerância)</span>
+        <span class="metric-value formula-mini" id="track-target-meta">10,0 s ± 1,5 s</span>
       </div>
     </div>
     <div class="track-progress-bar">
       <div id="track-progress-fill" class="track-progress-fill" style="width: 0%"></div>
     </div>
-    <p class="track-hint">Siga a trilha até o arco <strong>CHEGADA</strong> para registrar sua velocidade média!</p>
+    <p id="track-live-hint" class="track-hint">Acompanhe a raposa percorrendo a trilha na velocidade escolhida!</p>
   </section>
 
   <!-- ================= TOAST / FEEDBACK RÁPIDO ================= -->
@@ -178,34 +179,77 @@
     </div>
   </section>
 
+  <!-- ================= MODAL DE ESCOLHA DE VELOCIDADE (LINHA DE PARTIDA) ================= -->
+  <div id="track-choice-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tc-title">
+    <div class="modal-card glass-panel track-choice-modal">
+      <div class="modal-header">
+        <div>
+          <span class="pill-badge badge-emerald">🏁 Linha de Partida</span>
+          <h2 id="tc-title">Trilha Reta do Riacho</h2>
+        </div>
+        <span id="tc-points-badge" class="points-chip">+100 pts / -30 pts</span>
+      </div>
+
+      <p id="tc-desc" class="ch-story"></p>
+
+      <div class="tc-brief-grid">
+        <div class="tc-brief-box">
+          <span class="tc-brief-label">📏 Distância até a chegada (ΔS)</span>
+          <strong id="tc-distance" class="tc-brief-val">20 m</strong>
+        </div>
+        <div class="tc-brief-box accent">
+          <span class="tc-brief-label">⏱️ Tempo disponível (Δt)</span>
+          <strong id="tc-time" class="tc-brief-val">10 s</strong>
+          <small id="tc-tolerance" class="tc-brief-sub">Tolerância: ± 1,5 s (8,5 s a 11,5 s)</small>
+        </div>
+      </div>
+
+      <div class="tc-prompt-bar">
+        Escolha o deslocamento com a velocidade constante ideal para chegar no tempo determinado (<strong>Vm = ΔS / Δt</strong>):
+      </div>
+
+      <div id="tc-modes-grid" class="tc-modes-grid"></div>
+
+      <div class="modal-footer">
+        <span class="lock-note">Acerto: +100 pts • Atrasado ou antes do tempo: -30 pts</span>
+        <button id="btn-tc-cancel" class="btn-secondary">Sair da Partida</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= CARD RESULTADO DO PERCURSO CRONOMETRADO ================= -->
   <section id="track-result-card" class="info-card glass-panel hidden" role="dialog" aria-labelledby="track-res-title">
     <div class="info-card-header">
-      <span class="pill-badge badge-amber">⏱️ Medição Concluída!</span>
+      <span id="track-res-badge" class="pill-badge badge-amber">🏁 Resultado do Percurso</span>
       <button id="btn-close-track-res" class="btn-close" aria-label="Fechar resultado">✕</button>
     </div>
     <h2 id="track-res-title">Trilha Reta do Riacho</h2>
+    <div id="track-res-outcome-banner" class="track-outcome-banner outcome-ok">
+      <strong id="track-res-outcome-title">✅ Velocidade Correta!</strong>
+      <span id="track-res-points-delta" class="outcome-points">+100 pts</span>
+    </div>
     <div class="track-res-grid">
       <div class="res-box">
         <span>Distância (ΔS)</span>
         <strong id="res-ds">20 m</strong>
       </div>
       <div class="res-box">
-        <span>Tempo (Δt)</span>
-        <strong id="res-dt">4,20 s</strong>
+        <span>Velocidade Escolhida</span>
+        <strong id="res-vm-ms">2 m/s</strong>
       </div>
       <div class="res-box accent">
-        <span>Velocidade Média</span>
-        <strong id="res-vm-ms">4,76 m/s</strong>
+        <span>Tempo Realizado</span>
+        <strong id="res-dt">10,0 s</strong>
       </div>
       <div class="res-box accent-alt">
-        <span>Em km/h (× 3,6)</span>
-        <strong id="res-vm-kmh">17,1 km/h</strong>
+        <span>Meta (± tolerância)</span>
+        <strong id="res-vm-kmh">10,0 s ± 1,5 s</strong>
       </div>
     </div>
-    <div id="res-calc-detail" class="formula-box small">Vm = 20 m / 4,20 s = 4,76 m/s</div>
+    <div id="res-calc-detail" class="formula-box small">t = 20 m ÷ 2 m/s = 10,0 s</div>
     <p id="res-benchmark" class="card-text"></p>
     <div class="card-footer">
+      <button id="btn-track-res-retry" class="btn-secondary hidden">🔄 Tentar Novamente na Partida</button>
       <button id="btn-track-res-ok" class="btn-primary">Continuar Exploração 🦊</button>
     </div>
   </section>
@@ -443,9 +487,10 @@
           </p>
         </li>
         <li>
-          <strong>3. Experimente as Trilhas Cronometradas</strong>
+          <strong>3. Encare as 3 Estações de Percurso Prático (Escolha a Velocidade!)</strong>
           <p>
-            Passe pelos arcos de <strong>PARTIDA</strong> e corra até a <strong>CHEGADA</strong> (usando as pontes de madeira para atravessar o rio) para medir na prática sua distância, seu tempo e sua velocidade média.
+            Ao chegar à linha de <strong>PARTIDA</strong> de uma trilha, você verá a <strong>distância</strong> até a chegada e o <strong>tempo disponível</strong> (com tolerância).
+            Escolha entre <strong>Caminhada (2 m/s)</strong>, <strong>Corrida (5 m/s)</strong> ou <strong>Marcha atlética (8 m/s)</strong> para chegar exatamente no prazo e ganhar <strong>+100 pontos</strong> — chegar atrasado ou antes do tempo faz perder <strong>-30 pontos</strong>!
           </p>
         </li>
         <li>
