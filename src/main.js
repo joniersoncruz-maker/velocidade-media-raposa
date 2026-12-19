@@ -6,6 +6,7 @@ import { FoxCharacter } from './entities/fox.js';
 import { GameController } from './controls/controller.js';
 import { GameHUD } from './ui/hud.js';
 import { sound } from './audio/sound.js';
+import { formatTimeOfDay } from './config/forms.js';
 
 // ==================== CONFIGURAÇÃO DA CENA 3D ====================
 const container = document.getElementById('canvas-container');
@@ -50,6 +51,10 @@ const gameState = {
   studentName: 'Estudante',
   studentClass: 'Turma',
   startedAt: null,
+  startedClock: '',
+  finishedAt: null,
+  finishedClock: '',
+  activityDurationSeconds: null,
   score: 0,
   correctCount: 0,
   wrongAttempts: 0,
@@ -62,6 +67,14 @@ const gameState = {
   lastWaterToastAt: 0
 };
 
+function getActivityElapsedSeconds() {
+  if (gameState.activityDurationSeconds !== null) {
+    return gameState.activityDurationSeconds;
+  }
+  if (!gameState.startedAt) return 0;
+  return (performance.now() - gameState.startedAt) / 1000;
+}
+
 // Controle de histerese para coleta automática (evita reabrir card enquanto a raposa ainda está dentro do anel)
 const insideZones = new Set();
 
@@ -73,8 +86,13 @@ const hud = new GameHUD({
     gameState.studentName = studentName;
     gameState.studentClass = studentClass;
     gameState.startedAt = performance.now();
+    gameState.startedClock = formatTimeOfDay(new Date());
+    gameState.finishedAt = null;
+    gameState.finishedClock = '';
+    gameState.activityDurationSeconds = null;
+    hud.updateActivityTimer(0, false);
     sound.playSignOpen();
-    hud.showToast(`🦊 Bem-vindo(a), ${studentName}! Aproxime-se da placa à frente para começar.`);
+    hud.showToast(`🦊 Bem-vindo(a), ${studentName}! Cronômetro da atividade iniciado.`);
   },
   onStudentInfoUpdate: ({ studentName, studentClass }) => {
     gameState.studentName = studentName;
@@ -87,7 +105,6 @@ const hud = new GameHUD({
     }
   },
   getSubmissionData: () => {
-    const elapsedSeconds = gameState.startedAt ? (performance.now() - gameState.startedAt) / 1000 : 0;
     return {
       studentName: gameState.studentName,
       studentClass: gameState.studentClass,
@@ -98,7 +115,9 @@ const hud = new GameHUD({
       totalSigns: SIGNS_DATA.length,
       trackRunsCount: gameState.trackRuns.length,
       wrongAttempts: gameState.wrongAttempts,
-      elapsedSeconds
+      elapsedSeconds: getActivityElapsedSeconds(),
+      startedClock: gameState.startedClock,
+      finishedClock: gameState.finishedClock
     };
   },
   onToggleMute: () => sound.toggleMute(),
@@ -118,6 +137,17 @@ const hud = new GameHUD({
       gameState.correctCount += 1;
       gameState.score += challenge.points;
       forest.markChallengeCompleted(challenge.id);
+
+      // Ao finalizar o último desafio (9/9), congela o tempo exato de duração da atividade!
+      if (gameState.completedChallenges.size === CHALLENGES_DATA.length && gameState.finishedAt === null) {
+        gameState.finishedAt = performance.now();
+        gameState.finishedClock = formatTimeOfDay(new Date());
+        gameState.activityDurationSeconds = gameState.startedAt
+          ? Math.max(1, (gameState.finishedAt - gameState.startedAt) / 1000)
+          : 0;
+        hud.updateActivityTimer(gameState.activityDurationSeconds, true);
+      }
+
       hud.updateStats(gameState);
       hud.showToast(`🎉 +${challenge.points} pontos! Desafio "${challenge.title}" concluído!`, true);
     }
@@ -137,7 +167,10 @@ const hud = new GameHUD({
           score: gameState.score,
           correctCount: gameState.correctCount,
           readSignsCount: gameState.readSigns.size,
-          trackRunsCount: gameState.trackRuns.length
+          trackRunsCount: gameState.trackRuns.length,
+          durationSeconds: getActivityElapsedSeconds(),
+          startedClock: gameState.startedClock,
+          finishedClock: gameState.finishedClock
         });
       }, 450);
     }
@@ -344,10 +377,21 @@ function updateFoxMovement(dt, nowSec) {
 // ==================== LOOP PRINCIPAL 60 FPS ====================
 const clock = new THREE.Clock();
 
+let lastTimerSecond = -1;
+
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
+
+  // Atualiza cronômetro geral da atividade no HUD (para automaticamente ao concluir 9/9)
+  if (gameState.startedAt && gameState.finishedAt === null) {
+    const sec = Math.floor(getActivityElapsedSeconds());
+    if (sec !== lastTimerSecond) {
+      lastTimerSecond = sec;
+      hud.updateActivityTimer(sec, false);
+    }
+  }
 
   updateFoxMovement(dt, elapsed);
   checkAutomaticZones(elapsed);

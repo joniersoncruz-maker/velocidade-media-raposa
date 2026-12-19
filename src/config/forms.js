@@ -91,9 +91,29 @@ export function generateVerificationCode({ name, turma, score, challengesText })
 
 export function formatDuration(seconds) {
   const s = Math.max(0, Math.floor(seconds));
-  const mins = Math.floor(s / 60);
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
   const rem = s % 60;
+  if (hrs > 0) {
+    return `${hrs}h ${String(mins).padStart(2, '0')}min ${String(rem).padStart(2, '0')}s`;
+  }
   return `${mins}min ${String(rem).padStart(2, '0')}s`;
+}
+
+export function formatTimerClock(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const rem = s % 60;
+  if (hrs > 0) {
+    return `${hrs}:${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
+export function formatTimeOfDay(date) {
+  if (!(date instanceof Date)) return '';
+  return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
 /**
@@ -109,11 +129,23 @@ export function buildSubmissionPayload({
   totalSigns,
   trackRunsCount,
   wrongAttempts,
-  elapsedSeconds
+  elapsedSeconds,
+  startedClock,
+  finishedClock
 }) {
   const challengesText = `${completedCount}/${totalChallenges}`;
-  const durationText = formatDuration(elapsedSeconds);
-  const detailsText = `Placas: ${readSignsCount}/${totalSigns} | Trilhas medidas: ${trackRunsCount} | Tentativas extras: ${wrongAttempts} | Tempo: ${durationText}`;
+  const totalSecInt = Math.max(0, Math.round(elapsedSeconds || 0));
+  const durationText = formatDuration(totalSecInt);
+  const windowText =
+    startedClock && finishedClock
+      ? `${startedClock} → ${finishedClock}`
+      : startedClock
+        ? `Início: ${startedClock}`
+        : '';
+  const durationDetail = windowText
+    ? `${durationText} (${totalSecInt}s | ${windowText})`
+    : `${durationText} (${totalSecInt}s)`;
+  const detailsText = `Duração: ${durationDetail} | Placas: ${readSignsCount}/${totalSigns} | Trilhas medidas: ${trackRunsCount} | Tentativas extras: ${wrongAttempts}`;
 
   const verificationCode = generateVerificationCode({
     name: studentName,
@@ -128,6 +160,7 @@ export function buildSubmissionPayload({
     `Turma: ${studentClass}`,
     `Pontuação: ${score} pontos`,
     `Desafios concluídos: ${challengesText}`,
+    `Duração da atividade: ${durationDetail}`,
     `Detalhes: ${detailsText}`,
     `Código Verificador: ${verificationCode}`
   ].join('\n');
@@ -139,6 +172,8 @@ export function buildSubmissionPayload({
     challengesText,
     detailsText,
     durationText,
+    durationWindowText: windowText,
+    totalSeconds: totalSecInt,
     verificationCode,
     plainSummary,
     isConfigured: isSubmissionConfigured()

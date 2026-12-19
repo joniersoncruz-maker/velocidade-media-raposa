@@ -1,6 +1,6 @@
 import { SIGNS_DATA, TRACKS_DATA, CHALLENGES_DATA, EVERYDAY_EXAMPLES } from '../data/content.js';
 import { WORLD_RADIUS, TRAIL_SEGMENTS, BRIDGES, getRiverCenterX, getRiverHalfWidth } from '../world/terrain.js';
-import { buildSubmissionPayload, submitResultDirectly } from '../config/forms.js';
+import { buildSubmissionPayload, submitResultDirectly, formatTimerClock, formatDuration } from '../config/forms.js';
 
 function fmtPt(num, decimals = 2) {
   return Number(num).toFixed(decimals).replace('.', ',');
@@ -54,6 +54,8 @@ export class GameHUD {
       statScore: document.getElementById('stat-score'),
       statCorrect: document.getElementById('stat-correct'),
       statSigns: document.getElementById('stat-signs'),
+      statTimerPill: document.getElementById('stat-timer-pill'),
+      statTimer: document.getElementById('stat-timer'),
       btnNotebook: document.getElementById('btn-notebook'),
       btnInstructions: document.getElementById('btn-instructions'),
       btnOpenSubmit: document.getElementById('btn-open-submit'),
@@ -157,6 +159,7 @@ export class GameHUD {
       subChallenges: document.getElementById('sub-challenges'),
       subExplore: document.getElementById('sub-explore'),
       subDuration: document.getElementById('sub-duration'),
+      subDurationWindow: document.getElementById('sub-duration-window'),
       subVerifyCode: document.getElementById('sub-verify-code'),
       subSuccessBox: document.getElementById('sub-success-box'),
       subErrorBox: document.getElementById('sub-error-box'),
@@ -167,9 +170,10 @@ export class GameHUD {
 
       victoryOverlay: document.getElementById('victory-overlay'),
       vicScore: document.getElementById('vic-score'),
+      vicDuration: document.getElementById('vic-duration'),
+      vicDurationWindow: document.getElementById('vic-duration-window'),
       vicCorrect: document.getElementById('vic-correct'),
       vicSigns: document.getElementById('vic-signs'),
-      vicTracks: document.getElementById('vic-tracks'),
       btnVictorySubmit: document.getElementById('btn-victory-submit'),
       btnVictoryNotebook: document.getElementById('btn-victory-notebook'),
       btnVictoryExplore: document.getElementById('btn-victory-explore'),
@@ -490,6 +494,15 @@ export class GameHUD {
     }, 3400);
   }
 
+  updateActivityTimer(elapsedSeconds, isFinished = false) {
+    if (!this.el.statTimer) return;
+    const formatted = formatTimerClock(elapsedSeconds);
+    this.el.statTimer.textContent = isFinished ? `${formatted} ✓` : formatted;
+    if (this.el.statTimerPill) {
+      this.el.statTimerPill.classList.toggle('timer-finished', isFinished);
+    }
+  }
+
   updateStats({ score, correctCount, completedChallenges, readSigns, trackRuns }) {
     const totalCh = CHALLENGES_DATA.length;
     const doneCount = completedChallenges.size;
@@ -806,6 +819,9 @@ export class GameHUD {
     this.el.subChallenges.textContent = payload.challengesText;
     this.el.subExplore.textContent = `${data.readSignsCount}/${data.totalSigns} placas • ${data.trackRunsCount} trilhas`;
     this.el.subDuration.textContent = payload.durationText;
+    if (this.el.subDurationWindow) {
+      this.el.subDurationWindow.textContent = payload.durationWindowText;
+    }
     this.el.subVerifyCode.textContent = payload.verificationCode;
 
     this.el.subUnconfiguredNote.classList.toggle('hidden', payload.isConfigured);
@@ -817,11 +833,15 @@ export class GameHUD {
   }
 
   // ==================== TELA DE VITÓRIA ====================
-  showVictory({ score, correctCount, readSignsCount, trackRunsCount }) {
-    this.el.vicScore.textContent = String(score);
+  showVictory({ score, correctCount, readSignsCount, trackRunsCount, durationSeconds, startedClock, finishedClock }) {
+    this.el.vicScore.textContent = `${score} pts`;
+    this.el.vicDuration.textContent = formatDuration(durationSeconds || 0);
+    if (this.el.vicDurationWindow) {
+      this.el.vicDurationWindow.textContent =
+        startedClock && finishedClock ? `${startedClock} → ${finishedClock}` : '';
+    }
     this.el.vicCorrect.textContent = `${correctCount} / ${CHALLENGES_DATA.length}`;
-    this.el.vicSigns.textContent = `${readSignsCount} / ${SIGNS_DATA.length}`;
-    this.el.vicTracks.textContent = String(trackRunsCount);
+    this.el.vicSigns.textContent = `${readSignsCount}/${SIGNS_DATA.length} placas • ${trackRunsCount} trilhas`;
     this.el.victoryOverlay.classList.remove('hidden');
     this.openModal = 'victory';
     this.cb.onPauseChange(true);
