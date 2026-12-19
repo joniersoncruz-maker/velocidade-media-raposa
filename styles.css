@@ -238,6 +238,11 @@ button:disabled {
   box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
 }
 
+.btn-instructions-hud {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(125, 211, 252, 0.45);
+}
+
 .btn-icon-only {
   padding: 8px 10px;
   font-size: 1rem;
@@ -1353,8 +1358,57 @@ button:disabled {
   margin-bottom: 6px;
 }
 
-.submit-modal {
-  width: min(600px, 100%);
+.submit-modal,
+.instructions-modal {
+  width: min(640px, 100%);
+}
+
+.inst-status-banner {
+  background: rgba(14, 165, 233, 0.18);
+  border: 1.5px solid rgba(56, 189, 248, 0.48);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  color: #e0f2fe;
+  margin-bottom: 14px;
+}
+
+.inst-status-banner.complete {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.65);
+  color: #d1fae5;
+}
+
+.inst-steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.inst-steps li {
+  background: rgba(255, 255, 255, 0.07);
+  border-left: 4px solid #38bdf8;
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+
+.inst-steps li:last-child {
+  border-left-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.inst-steps strong {
+  color: #fde68a;
+  font-size: 0.93rem;
+}
+
+.inst-steps p {
+  margin-top: 4px;
+  font-size: 0.86rem;
+  line-height: 1.46;
+  color: #e2e8f0;
 }
 
 .verify-code-box {

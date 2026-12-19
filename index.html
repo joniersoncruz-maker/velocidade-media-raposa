@@ -66,7 +66,11 @@
         <span>📖</span>
         <span class="btn-label">Caderno de Física</span>
       </button>
-      <button id="btn-open-submit" class="btn-hud btn-submit-hud" title="Enviar pontuação no Google Forms">
+      <button id="btn-instructions" class="btn-hud btn-instructions-hud" title="Ver instruções passo a passo para finalizar o jogo">
+        <span>📋</span>
+        <span class="btn-label">Instruções</span>
+      </button>
+      <button id="btn-open-submit" class="btn-hud btn-submit-hud hidden" title="Enviar pontuação no Google Forms (liberado após concluir todos os desafios)">
         <span>📤</span>
         <span class="btn-label">Enviar</span>
       </button>
@@ -398,6 +402,65 @@
           Explorar a Floresta 🦊
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE INSTRUÇÕES (PASSO A PASSO) ================= -->
+  <div id="instructions-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inst-title">
+    <div class="modal-card glass-panel instructions-modal">
+      <div class="modal-header">
+        <div>
+          <span class="pill-badge">📋 Guia do Estudante</span>
+          <h2 id="inst-title">Como Concluir o Jogo e Enviar sua Pontuação</h2>
+        </div>
+        <button id="btn-close-instructions" class="btn-close" aria-label="Fechar instruções">✕</button>
+      </div>
+
+      <div id="inst-status-banner" class="inst-status-banner">
+        🎯 Progresso atual: <strong>0 / 9 desafios</strong> — conclua todos para liberar o envio!
+      </div>
+
+      <ol class="inst-steps">
+        <li>
+          <strong>1. Explore a Floresta Mágica</strong>
+          <p>
+            Movimente a raposa com <strong>WASD</strong> ou <strong>Setas</strong> (segure <strong>Shift</strong> para correr e <strong>Espaço</strong> para pular).
+            Arraste o <strong>mouse</strong> ou o <strong>dedo na tela</strong> para girar a câmera em 360°. Em celulares/tablets, use os botões virtuais (🎮).
+          </p>
+        </li>
+        <li>
+          <strong>2. Leia as Placas Educativas e consulte o Caderno de Física</strong>
+          <p>
+            Aproxime-se dos <strong>anéis azuis no chão</strong> para abrir automaticamente as placas com a fórmula <strong>Vm = ΔS / Δt</strong> e a conversão <strong>1 m/s = 3,6 km/h</strong>.
+            Sempre que tiver dúvida, clique em <strong>📖 Caderno de Física</strong> (ou tecla <code>C</code>).
+          </p>
+        </li>
+        <li>
+          <strong>3. Experimente as Trilhas Cronometradas</strong>
+          <p>
+            Passe pelos arcos de <strong>PARTIDA</strong> e corra até a <strong>CHEGADA</strong> (usando as pontes de madeira para atravessar o rio) para medir na prática sua distância, seu tempo e sua velocidade média.
+          </p>
+        </li>
+        <li>
+          <strong>4. Complete TODOS os 9 Desafios da Floresta</strong>
+          <p>
+            Use o <strong>Mini-Mapa</strong> para localizar todos os <strong>9 totens de desafio</strong> espalhados pela floresta e entre no anel brilhante de cada um.
+            Se errar, leia a <strong>Dica da Raposa</strong> e tente novamente; ao acertar, leia a <strong>Resolução Comentada</strong> e clique em <strong>Continuar Exploração</strong>.
+            Cada desafio concluído fica dourado (<strong>✓ Concluído</strong>) e não se repete.
+          </p>
+        </li>
+        <li>
+          <strong>5. Preencha e Envie o Formulário ao Professor</strong>
+          <p>
+            Assim que concluir os <strong>9 / 9 desafios</strong>, o botão laranja <strong>📤 Enviar</strong> aparecerá automaticamente na barra superior e na tela final de parabéns.
+            Clique nele, confira seu <strong>Nome</strong>, <strong>Turma</strong>, <strong>Pontuação</strong> e <strong>Código Verificador</strong>, clique em <strong>📤 Abrir Google Forms Pré-preenchido</strong> e, no formulário que abrir, basta clicar em <strong>Enviar</strong>!
+          </p>
+        </li>
+      </ol>
+
+      <div class="card-footer">
+        <button id="btn-inst-ok" class="btn-primary">Entendi! Continuar Explorando 🦊</button>
+      </div>
     </div>
   </div>
 
