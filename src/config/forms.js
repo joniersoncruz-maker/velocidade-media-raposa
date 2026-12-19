@@ -14,10 +14,10 @@
  */
 
 export const GOOGLE_FORMS_CONFIG = {
-  // MODO 1 (Ativo): URL do App da Web do Google Apps Script conectado direto ao Google Sheets
-  sheetsWebAppUrl: 'https://script.google.com/macros/s/AKfycbztn8nL_h82jU8P-l-oz28u8c2rElKL6NGMjdVBrDqkBeFB5ZFVDeNE7t714GyBk1kwwA/exec',
+  // MODO 1 (Desativado — usando Modo 2 abaixo): URL opcional do Apps Script
+  sheetsWebAppUrl: '',
 
-  // MODO 2 (Fallback automático já ativo): URL do Google Forms do professor
+  // MODO 2 (Ativo): Envio silencioso para /formResponse -> grava direto na planilha do Google Forms
   formBaseUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSdJP0OYafu_ZrigAIOUu4LDkOd5KqR6AP0A6-lFqNOBzP2ZFA/viewform',
 
   // Códigos entry.XXXXXXX mapeados para cada pergunta do formulário
@@ -195,6 +195,7 @@ export async function submitResultDirectly(payload) {
     if (e.challenges) body.append(e.challenges, payload.challengesText);
     if (e.details) body.append(e.details, payload.detailsText);
     if (e.verificationCode) body.append(e.verificationCode, payload.verificationCode);
+    body.append('submit', 'Submit');
 
     await fetch(endpoint, {
       method: 'POST',
