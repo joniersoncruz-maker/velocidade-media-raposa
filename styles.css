@@ -170,6 +170,11 @@ body {
   background: rgba(255, 255, 255, 0.1);
 }
 
+.stat-pill.timer-finished {
+  background: rgba(16, 185, 129, 0.28);
+  border: 1px solid rgba(52, 211, 153, 0.6);
+}
+
 .stat-icon {
   font-size: 1.05rem;
 }
@@ -761,6 +766,13 @@ button:disabled {
   display: block;
   font-size: 1.25rem;
   margin-top: 2px;
+}
+
+.res-sub {
+  display: block;
+  font-size: 0.7rem;
+  color: #cbd5e1;
+  margin-top: 3px;
 }
 
 .res-box.accent {

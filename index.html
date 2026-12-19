@@ -59,6 +59,13 @@
           <span class="stat-lbl">Placas</span>
         </div>
       </div>
+      <div class="stat-pill" id="stat-timer-pill" title="Tempo de duração na atividade (para automaticamente ao concluir os 9 desafios)">
+        <span class="stat-icon">⏱️</span>
+        <div>
+          <span class="stat-val" id="stat-timer">00:00</span>
+          <span class="stat-lbl">Duração</span>
+        </div>
+      </div>
     </div>
 
     <div class="hud-actions">
@@ -504,8 +511,9 @@
           <strong id="sub-explore">0/5 • 0 trilhas</strong>
         </div>
         <div class="res-box accent-alt">
-          <span>Tempo Jogado</span>
+          <span>Duração da Atividade</span>
           <strong id="sub-duration">0min 00s</strong>
+          <small id="sub-duration-window" class="res-sub"></small>
         </div>
       </div>
 
@@ -549,22 +557,23 @@
       <p class="welcome-desc">
         Você e a raposa completaram todos os <strong>9 desafios de Velocidade Média</strong> pela floresta mágica!
       </p>
-      <div class="track-res-grid">
+      <div class="track-res-grid victory-grid">
         <div class="res-box accent">
           <span>Pontuação Final</span>
           <strong id="vic-score">0</strong>
         </div>
+        <div class="res-box accent-alt">
+          <span>Duração Total</span>
+          <strong id="vic-duration">0min 00s</strong>
+          <small id="vic-duration-window" class="res-sub"></small>
+        </div>
         <div class="res-box">
-          <span>Acertos</span>
+          <span>Desafios / Acertos</span>
           <strong id="vic-correct">9 / 9</strong>
         </div>
         <div class="res-box">
-          <span>Placas Lidas</span>
-          <strong id="vic-signs">5 / 5</strong>
-        </div>
-        <div class="res-box accent-alt">
-          <span>Trilhas Medidas</span>
-          <strong id="vic-tracks">0</strong>
+          <span>Placas / Trilhas</span>
+          <strong id="vic-signs">5/5 • 0 trilhas</strong>
         </div>
       </div>
       <div class="card-footer center">
